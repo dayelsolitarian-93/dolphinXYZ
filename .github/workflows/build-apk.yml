@@ -11,8 +11,21 @@ jobs:
       - name: Ambil source code
         uses: actions/checkout@v4
         with:
-          submodules: recursive
           fetch-depth: 0
+
+      - name: Pindah ke versi 2609-334
+        run: |
+          git fetch --tags https://github.com/dolphin-emu/dolphin.git
+          target=""
+          for c in $(git rev-list --first-parent 2609..HEAD); do
+            if [ "$(git rev-list --count 2609..$c)" = "334" ]; then
+              target=$c
+              break
+            fi
+          done
+          test -n "$target"
+          git checkout "$target"
+          git submodule update --init --recursive
 
       - name: Pasang Java
         uses: actions/setup-java@v4
@@ -20,9 +33,9 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Pasang NDK
+      - name: Setujui lisensi Android
         run: |
-          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;30.0.15729638" "platforms;android-36"
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses || true
 
       - name: Build APK
         working-directory: Source/Android
