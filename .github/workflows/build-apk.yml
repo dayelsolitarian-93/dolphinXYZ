@@ -27,6 +27,35 @@ jobs:
           git checkout "$target"
           git submodule update --init --recursive
 
+      - name: Tambah resolusi 1.5x
+        run: |
+          python3 - <<'EOF'
+          def ganti(path, lama, baru):
+              s = open(path, encoding="utf-8").read()
+              assert s.count(lama) == 1, (path, lama, s.count(lama))
+              open(path, "w", encoding="utf-8").write(s.replace(lama, baru))
+
+          v = "Source/Core/VideoCommon/"
+          f = v + "FramebufferManager.cpp"
+          ganti(f, "unsigned int FramebufferManager::GetEFBScale() const", "float FramebufferManager::GetEFBScale() const")
+          ganti(f, "return x * static_cast<int>(m_efb_scale);", "return static_cast<int>(x * m_efb_scale);")
+          ganti(f, "return y * static_cast<int>(m_efb_scale);", "return static_cast<int>(y * m_efb_scale);")
+          ganti(f, "  else\n    m_efb_scale = efb_scale;", "  else if (efb_scale == -1)\n    m_efb_scale = 1.5f;\n  else\n    m_efb_scale = efb_scale;")
+          ganti(f, "EFB_WIDTH * static_cast<int>(m_efb_scale), 1u", "static_cast<u32>(EFB_WIDTH * m_efb_scale), 1u")
+          ganti(f, "EFB_HEIGHT * static_cast<int>(m_efb_scale), 1u", "static_cast<u32>(EFB_HEIGHT * m_efb_scale), 1u")
+          ganti(v + "FramebufferManager.h", "unsigned int GetEFBScale() const;", "float GetEFBScale() const;")
+
+          f = v + "Present.cpp"
+          ganti(f, "const int efb_scale = g_framebuffer_manager->GetEFBScale();", "const float efb_scale = g_framebuffer_manager->GetEFBScale();")
+          for sisi in ("Left", "Right", "Top", "Bottom"):
+              lama = "g_ActiveConfig.iCropCustom%s * efb_scale" % sisi
+              ganti(f, lama, "static_cast<int>(%s)" % lama)
+
+          f = "Source/Android/app/src/main/res/values/arrays.xml"
+          ganti(f, "<item>@string/resolution_one_native</item>\n", "<item>@string/resolution_one_native</item>\n        <item>1.5x</item>\n")
+          ganti(f, '<integer-array name="internalResolutionValues">\n        <item>1</item>\n', '<integer-array name="internalResolutionValues">\n        <item>1</item>\n        <item>-1</item>\n')
+          EOF
+
       - name: Salin folder Sys
         run: |
           mkdir -p Source/Android/app/src/main/assets
