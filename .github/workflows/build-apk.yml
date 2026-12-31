@@ -27,6 +27,12 @@ jobs:
           git checkout "$target"
           git submodule update --init --recursive
 
+      - name: Salin folder Sys
+        run: |
+          mkdir -p Source/Android/app/src/main/assets
+          rm -rf Source/Android/app/src/main/assets/Sys
+          cp -r Data/Sys Source/Android/app/src/main/assets/Sys
+
       - name: Pasang Java
         uses: actions/setup-java@v4
         with:
@@ -42,6 +48,11 @@ jobs:
         run: |
           chmod +x gradlew
           ./gradlew assembleDebug
+
+      - name: Periksa font di APK
+        run: |
+          apk=$(find Source/Android/app/build/outputs/apk -name '*.apk' | head -n 1)
+          unzip -l "$apk" | grep 'Sys/GC/font_western.bin'
 
       - name: Simpan APK
         uses: actions/upload-artifact@v4
