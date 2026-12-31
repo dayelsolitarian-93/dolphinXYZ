@@ -20,8 +20,9 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Pasang NDK
-        run: |          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;30.0.15729638"
+      -       - name: Pasang NDK
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;30.0.15729638" "platforms;android-36"
       - name: Build APK
         working-directory: Source/Android
         run: |
