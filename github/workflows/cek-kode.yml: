@@ -1,0 +1,29 @@
+name: Cek Kode
+
+on:
+  workflow_dispatch:
+
+jobs:
+  cek:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Ambil file resolusi
+        run: |
+          git fetch --tags https://github.com/dolphin-emu/dolphin.git
+          for c in $(git rev-list --first-parent 2609..HEAD); do
+            if [ "$(git rev-list --count 2609..$c)" = "334" ]; then
+              git checkout "$c"
+              break
+            fi
+          done
+          grep -rlE 'EFBScale|EFB_SCALE|efb_scale|EFBToScaled|InternalResolution|internalResolution' Source/Core Source/Android/app/src/main > daftar.txt
+          zip kode.zip -@ < daftar.txt
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: kode-resolusi
+          path: kode.zip
