@@ -28,6 +28,9 @@ jobs:
           mkdir -p "$HOME/.android"
           cp .github/debug.keystore "$HOME/.android/debug.keystore"
 
+      - name: Simpan gambar latar
+        run: cp latar.jpg /tmp/latar.jpg
+
       - name: Pindah ke versi 2609-334
         run: |
           git fetch --tags https://github.com/dolphin-emu/dolphin.git
@@ -147,6 +150,54 @@ jobs:
           p = res + "values/ic_launcher_background.xml"
           s = baca(p); assert "#FFFFFF" in s
           tulis(p, s.replace("#FFFFFF", "#0B0F14"))
+          EOF
+
+      - name: Pasang gambar latar
+        run: |
+          python3 - <<'EOF'
+          import os, shutil, re
+          res = "Source/Android/app/src/main/res/"
+          os.makedirs(res + "drawable-nodpi", exist_ok=True)
+          shutil.copy("/tmp/latar.jpg", res + "drawable-nodpi/latar_menu.jpg")
+
+          def warna(folder, header, lapisan):
+              open(res + folder + "/latar_colors.xml", "w").write(
+                  '<resources>\n'
+                  '    <color name="latar_header">%s</color>\n'
+                  '    <color name="latar_lapisan">%s</color>\n'
+                  '</resources>\n' % (header, lapisan))
+          warna("values", "#D9F6F9FA", "#00000000")
+          warna("values-night", "#CC0B0F14", "#80000000")
+
+          p = res + "layout/activity_main.xml"
+          s = open(p, encoding="utf-8").read()
+          def ganti(a, b, n):
+              global s
+              assert s.count(a) == n, (a, s.count(a))
+              s = s.replace(a, b)
+
+          gambar = '''<ImageView
+                  android:layout_width="match_parent"
+                  android:layout_height="match_parent"
+                  android:importantForAccessibility="no"
+                  android:scaleType="centerCrop"
+                  android:src="@drawable/latar_menu" />
+
+              <View
+                  android:layout_width="match_parent"
+                  android:layout_height="match_parent"
+                  android:background="@color/latar_lapisan" />
+
+              <com.google.android.material.appbar.AppBarLayout
+                  android:background="@android:color/transparent"'''
+          ganti('<com.google.android.material.appbar.AppBarLayout\n', gambar + '\n', 1)
+          # toolbar dan tab: semi transparan, daftar game: tembus pandang
+          pola = 'android:background="?attr/colorSurface"'
+          bagian = s.split(pola)
+          assert len(bagian) == 5, len(bagian)
+          isi = ["", 'android:background="@color/latar_header"', 'android:background="@color/latar_header"', 'android:background="@android:color/transparent"']
+          s = bagian[0] + pola + bagian[1] + isi[1] + bagian[2] + isi[2] + bagian[3] + isi[3] + bagian[4]
+          open(p, "w", encoding="utf-8").write(s)
           EOF
 
       - name: Salin folder Sys
