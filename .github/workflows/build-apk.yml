@@ -7,11 +7,26 @@ jobs:
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 180
+    permissions:
+      contents: write
     steps:
       - name: Ambil source code
         uses: actions/checkout@v4
         with:
           fetch-depth: 0
+
+      - name: Kunci tanda tangan tetap
+        run: |
+          if [ ! -f .github/debug.keystore ]; then
+            keytool -genkeypair -keystore .github/debug.keystore -storepass android -keypass android -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
+            git config user.name "github-actions"
+            git config user.email "github-actions@users.noreply.github.com"
+            git add -f .github/debug.keystore
+            git commit -m "Tambah kunci tanda tangan"
+            git push
+          fi
+          mkdir -p "$HOME/.android"
+          cp .github/debug.keystore "$HOME/.android/debug.keystore"
 
       - name: Pindah ke versi 2609-334
         run: |
@@ -38,12 +53,14 @@ jobs:
           v = "Source/Core/VideoCommon/"
           f = v + "FramebufferManager.cpp"
           ganti(f, "unsigned int FramebufferManager::GetEFBScale() const", "float FramebufferManager::GetEFBScale() const")
-          ganti(f, "return x * static_cast<int>(m_efb_scale);", "return static_cast<int>(x * m_efb_scale);")
-          ganti(f, "return y * static_cast<int>(m_efb_scale);", "return static_cast<int>(y * m_efb_scale);")
-          ganti(f, "  else\n    m_efb_scale = efb_scale;", "  else if (efb_scale == -1)\n    m_efb_scale = 1.5f;\n  else\n    m_efb_scale = efb_scale;")
+          ganti(f, "return x * static_cast<int>(m_efb_scale);", "return x > 0 ? std::max(static_cast<int>(x * m_efb_scale), 1) : static_cast<int>(x * m_efb_scale);")
+          ganti(f, "return y * static_cast<int>(m_efb_scale);", "return y > 0 ? std::max(static_cast<int>(y * m_efb_scale), 1) : static_cast<int>(y * m_efb_scale);")
+          ganti(f, "  else\n    m_efb_scale = efb_scale;", "  else if (efb_scale == -1)\n    m_efb_scale = 1.5f;\n  else if (efb_scale == -2)\n    m_efb_scale = 0.5f;\n  else if (efb_scale == -3)\n    m_efb_scale = 0.75f;\n  else\n    m_efb_scale = efb_scale;")
           ganti(f, "EFB_WIDTH * static_cast<int>(m_efb_scale), 1u", "static_cast<u32>(EFB_WIDTH * m_efb_scale), 1u")
           ganti(f, "EFB_HEIGHT * static_cast<int>(m_efb_scale), 1u", "static_cast<u32>(EFB_HEIGHT * m_efb_scale), 1u")
           ganti(v + "FramebufferManager.h", "unsigned int GetEFBScale() const;", "float GetEFBScale() const;")
+
+          ganti(v + "TextureCacheBase.cpp", "uniforms.efb_scale = g_framebuffer_manager->GetEFBScale();", "uniforms.efb_scale = std::max(static_cast<u32>(g_framebuffer_manager->GetEFBScale()), 1u);")
 
           f = v + "Present.cpp"
           ganti(f, "const int efb_scale = g_framebuffer_manager->GetEFBScale();", "const float efb_scale = g_framebuffer_manager->GetEFBScale();")
@@ -52,8 +69,8 @@ jobs:
               ganti(f, lama, "static_cast<int>(%s)" % lama)
 
           f = "Source/Android/app/src/main/res/values/arrays.xml"
-          ganti(f, "<item>@string/resolution_one_native</item>\n", "<item>@string/resolution_one_native</item>\n        <item>1.5x</item>\n")
-          ganti(f, '<integer-array name="internalResolutionValues">\n        <item>1</item>\n', '<integer-array name="internalResolutionValues">\n        <item>1</item>\n        <item>-1</item>\n')
+          ganti(f, "<item>@string/resolution_one_native</item>\n", "<item>0.5x Native (320x264)</item>\n        <item>0.75x Native (480x396)</item>\n        <item>@string/resolution_one_native</item>\n        <item>1.5x Native (960x792)</item>\n")
+          ganti(f, '<integer-array name="internalResolutionValues">\n        <item>1</item>\n', '<integer-array name="internalResolutionValues">\n        <item>-2</item>\n        <item>-3</item>\n        <item>1</item>\n        <item>-1</item>\n')
           EOF
 
       - name: Salin folder Sys
