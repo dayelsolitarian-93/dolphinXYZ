@@ -29,7 +29,7 @@ jobs:
           cp .github/debug.keystore "$HOME/.android/debug.keystore"
 
       - name: Simpan gambar latar
-        run: cp latar.jpg /tmp/latar.jpg
+        run: cp latar.jpg icon.png /tmp/
 
       - name: Pindah ke versi 2609-334
         run: |
@@ -215,8 +215,8 @@ jobs:
               assert a in s, (p, a)
               tulis(p, s.replace(a, b))
 
-          # Hitam 75%. Ubah BF menjadi 40 kalau ingin lebih tembus pandang.
-          HITAM = "BF"
+          # Hitam 25% (40). Makin gelap: 80 = 50%, BF = 75%.
+          HITAM = "40"
           for folder in ("values", "values-night"):
               tulis(res + folder + "/latar_colors.xml",
                     '<resources>\n'
@@ -285,6 +285,27 @@ jobs:
           s = s.replace(a, 'android:background="@android:color/transparent"')
           tulis(p, s)
           ganti(res + "layout/fragment_settings.xml", a, 'android:background="@drawable/latar_gelap"')
+          EOF
+
+      - name: Ikon baru
+        run: |
+          python3 - <<'EOF'
+          import glob, os, shutil
+          res = "Source/Android/app/src/main/res/"
+          os.makedirs(res + "drawable-nodpi", exist_ok=True)
+          shutil.copy("/tmp/icon.png", res + "drawable-nodpi/ikon_baru.png")
+          for p in glob.glob(res + "mipmap-anydpi*/ic_launcher*.xml"):
+              open(p, "w").write(
+                  '<?xml version="1.0" encoding="utf-8"?>\n'
+                  '<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">\n'
+                  '    <background android:drawable="@color/ic_launcher_background"/>\n'
+                  '    <foreground android:drawable="@drawable/ikon_baru"/>\n'
+                  '</adaptive-icon>\n')
+          for p in glob.glob(res + "values*/themes.xml"):
+              s = open(p, encoding="utf-8").read()
+              s = s.replace('name="windowSplashScreenAnimatedIcon">@drawable/ic_dolphin_launcher<',
+                            'name="windowSplashScreenAnimatedIcon">@drawable/ikon_baru<')
+              open(p, "w", encoding="utf-8").write(s)
           EOF
 
       - name: Salin folder Sys
