@@ -29,7 +29,7 @@ jobs:
           cp .github/debug.keystore "$HOME/.android/debug.keystore"
 
       - name: Simpan gambar latar
-        run: cp latar.jpg latar_malam.jpg icon.png /tmp/
+        run: cp latar.jpg latar_malam.jpg latar_lanskap.jpg latar_lanskap_malam.jpg icon.png /tmp/
 
       - name: Pindah ke versi 2609-334
         run: |
@@ -345,6 +345,17 @@ jobs:
                          "view.context.getColor(org.dolphinemu.dolphinemu.R.color.latar_header)", baca(p))
           assert n == 1
           tulis(p, s)
+          EOF
+
+      - name: Latar mendatar
+        run: |
+          python3 - <<'EOF'
+          import os, shutil
+          res = "Source/Android/app/src/main/res/"
+          for folder, file in (("drawable-land-nodpi", "latar_lanskap.jpg"),
+                               ("drawable-land-night-nodpi", "latar_lanskap_malam.jpg")):
+              os.makedirs(res + folder, exist_ok=True)
+              shutil.copy("/tmp/" + file, res + folder + "/latar_menu.jpg")
           EOF
 
       - name: Salin folder Sys
