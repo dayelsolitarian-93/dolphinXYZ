@@ -29,7 +29,7 @@ jobs:
           cp .github/debug.keystore "$HOME/.android/debug.keystore"
 
       - name: Simpan gambar latar
-        run: cp latar.jpg icon.png /tmp/
+        run: cp latar.jpg latar_malam.jpg icon.png /tmp/
 
       - name: Pindah ke versi 2609-334
         run: |
@@ -306,6 +306,45 @@ jobs:
               s = s.replace('name="windowSplashScreenAnimatedIcon">@drawable/ic_dolphin_launcher<',
                             'name="windowSplashScreenAnimatedIcon">@drawable/ikon_baru<')
               open(p, "w", encoding="utf-8").write(s)
+          EOF
+
+      - name: Mode terang dan gelap
+        run: |
+          python3 - <<'EOF'
+          import re, os, shutil
+          main = "Source/Android/app/src/main/"
+          res = main + "res/"
+          ui = main + "java/org/dolphinemu/dolphinemu/"
+          def baca(p): return open(p, encoding="utf-8").read()
+          def tulis(p, s): open(p, "w", encoding="utf-8").write(s)
+
+          # Gambar khusus mode gelap
+          os.makedirs(res + "drawable-night-nodpi", exist_ok=True)
+          shutil.copy("/tmp/latar_malam.jpg", res + "drawable-night-nodpi/latar_menu.jpg")
+
+          # Mode terang: bar putih 60% (tulisan gelap). Mode gelap tetap hitam.
+          tulis(res + "values/latar_colors.xml",
+                '<resources>\n'
+                '    <color name="latar_header">#99FFFFFF</color>\n'
+                '    <color name="latar_lapisan">#00000000</color>\n'
+                '</resources>\n')
+
+          # Aktifkan lagi pilihan mode terang/gelap
+          p = ui + "utils/ThemeHelper.kt"
+          s = baca(p)
+          a = "val themeMode = AppCompatDelegate.MODE_NIGHT_YES\n"
+          assert a in s
+          s = s.replace(a, "val themeMode = PreferenceManager.getDefaultSharedPreferences(activity.applicationContext)\n"
+                           "            .getInt(CURRENT_THEME_MODE, AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM)\n")
+          s, n = re.subn(r"0x[0-9A-F]{2}000000\.toInt\(\)", "activity.getColor(R.color.latar_header)", s)
+          assert n >= 3
+          tulis(p, s)
+
+          p = ui + "fragments/MenuFragment.kt"
+          s, n = re.subn(r"0x[0-9A-F]{2}000000\.toInt\(\)",
+                         "view.context.getColor(org.dolphinemu.dolphinemu.R.color.latar_header)", baca(p))
+          assert n == 1
+          tulis(p, s)
           EOF
 
       - name: Salin folder Sys
