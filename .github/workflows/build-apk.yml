@@ -358,6 +358,43 @@ jobs:
               shutil.copy("/tmp/" + file, res + folder + "/latar_menu.jpg")
           EOF
 
+      - name: Settings tembus pandang
+        run: |
+          python3 - <<'EOF'
+          main = "Source/Android/app/src/main/"
+          res = main + "res/"
+          def baca(p): return open(p, encoding="utf-8").read()
+          def tulis(p, s): open(p, "w", encoding="utf-8").write(s)
+          def ganti(p, a, b):
+              s = baca(p)
+              assert a in s, (p, a)
+              tulis(p, s.replace(a, b, 1))
+
+          # Lapisan layar Settings: 25% (terang putih, gelap hitam)
+          for folder, warna in (("values", "#40FFFFFF"), ("values-night", "#40000000")):
+              tulis(res + folder + "/setting_colors.xml",
+                    '<resources>\n    <color name="latar_setting">%s</color>\n</resources>\n' % warna)
+          ganti(res + "drawable/latar_gelap.xml", "@color/latar_header", "@color/latar_setting")
+
+          # Satu gambar saja di belakang, bar dan daftar tembus pandang
+          ganti(res + "layout/fragment_settings.xml",
+                'android:background="@drawable/latar_gelap"', 'android:background="@android:color/transparent"')
+          p = res + "layout/activity_settings.xml"
+          ganti(p, 'app:elevation="0dp">', 'app:elevation="0dp"\n        app:liftOnScroll="false">')
+          ganti(p, 'app:cardBackgroundColor="?attr/colorSurfaceVariant"', 'app:cardBackgroundColor="@android:color/transparent"')
+          ganti(main + "java/org/dolphinemu/dolphinemu/features/settings/ui/SettingsActivity.kt",
+                "enableScrollTint(this, binding!!.toolbarSettings, binding!!.appbarSettings)", "")
+
+          # Muat ulang gambar saat HP diputar
+          p = main + "AndroidManifest.xml"
+          s = baca(p)
+          i = s.index('.features.settings.ui.SettingsActivity"')
+          j = s.index('/>', i)
+          bagian = s[i:j]
+          assert 'android:configChanges="orientation|screenSize"' in bagian
+          tulis(p, s[:i] + bagian.replace('android:configChanges="orientation|screenSize"', '') + s[j:])
+          EOF
+
       - name: Salin folder Sys
         run: |
           mkdir -p Source/Android/app/src/main/assets
