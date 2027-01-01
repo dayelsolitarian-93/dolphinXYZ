@@ -11,7 +11,7 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Ambil file resolusi
+      - name: Ambil file tampilan
         run: |
           git fetch --tags https://github.com/dolphin-emu/dolphin.git
           for c in $(git rev-list --first-parent 2609..HEAD); do
@@ -20,10 +20,9 @@ jobs:
               break
             fi
           done
-          grep -rlE 'EFBScale|EFB_SCALE|efb_scale|EFBToScaled|InternalResolution|internalResolution' Source/Core Source/Android/app/src/main > daftar.txt
-          zip kode.zip -@ < daftar.txt
+          zip -r kode.zip Source/Android/app/src/main Source/Android/app/build.gradle.kts -x '*/assets/*'
 
       - uses: actions/upload-artifact@v4
         with:
-          name: kode-resolusi
+          name: kode-tampilan
           path: kode.zip
