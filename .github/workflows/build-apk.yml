@@ -200,6 +200,93 @@ jobs:
           open(p, "w", encoding="utf-8").write(s)
           EOF
 
+      - name: Bar hitam transparan
+        run: |
+          python3 - <<'EOF'
+          import glob, re
+          main = "Source/Android/app/src/main/"
+          res = main + "res/"
+          ui = main + "java/org/dolphinemu/dolphinemu/"
+
+          def baca(p): return open(p, encoding="utf-8").read()
+          def tulis(p, s): open(p, "w", encoding="utf-8").write(s)
+          def ganti(p, a, b):
+              s = baca(p)
+              assert a in s, (p, a)
+              tulis(p, s.replace(a, b))
+
+          # Hitam 75%. Ubah BF menjadi 40 kalau ingin lebih tembus pandang.
+          HITAM = "BF"
+          for folder in ("values", "values-night"):
+              tulis(res + folder + "/latar_colors.xml",
+                    '<resources>\n'
+                    '    <color name="latar_header">#%s000000</color>\n'
+                    '    <color name="latar_lapisan">#00000000</color>\n'
+                    '</resources>\n' % HITAM)
+
+          # Selalu mode gelap supaya tulisan putih
+          p = ui + "utils/ThemeHelper.kt"
+          s = baca(p)
+          s, n = re.subn(r"val themeMode = PreferenceManager[^\n]*\n\s*\.getInt\(CURRENT_THEME_MODE, [^\n]*\n",
+                         "val themeMode = AppCompatDelegate.MODE_NIGHT_YES\n", s)
+          assert n == 1
+          # Bar atas saat digulir
+          s, n = re.subn(r"ElevationOverlayProvider\(appBarLayout\.context\)\.compositeOverlay\(.*?toFloat\(\)\s*\)",
+                         "0x%s000000.toInt()" % HITAM, s, flags=re.S)
+          assert n == 1
+          for a in ("MaterialColors.getColor(toolbar, R.attr.colorSurface)",
+                    "MaterialColors.getColor(appBarLayout, R.attr.colorSurface)"):
+              assert a in s, a
+              s = s.replace(a, "0x%s000000.toInt()" % HITAM)
+          tulis(p, s)
+
+          # Menu di dalam game
+          ganti(res + "layout/fragment_ingame_menu.xml",
+                'android:background="?attr/colorSurface"', 'android:background="@color/latar_header"')
+          p = ui + "fragments/MenuFragment.kt"
+          ganti(p, "view.setBackgroundColor(color)", "view.setBackgroundColor(0x%s000000.toInt())" % HITAM)
+
+          # Menu titik tiga
+          tulis(res + "drawable/popup_hitam.xml",
+                '<shape xmlns:android="http://schemas.android.com/apk/res/android">\n'
+                '    <solid android:color="@color/latar_header" />\n'
+                '    <corners android:radius="12dp" />\n'
+                '</shape>\n')
+          jumlah = 0
+          for p in glob.glob(res + "values*/themes.xml"):
+              s = baca(p)
+              s, n = re.subn(r'(<style name="Theme\.Dolphin" parent="[^"]*">)',
+                             r'\1\n        <item name="popupMenuStyle">@style/MenuHitam</item>'
+                             r'\n        <item name="actionOverflowMenuStyle">@style/MenuHitam.Titik</item>', s)
+              jumlah += n
+              tulis(p, s)
+          assert jumlah >= 1
+          tulis(res + "values/menu_hitam.xml",
+                '<resources>\n'
+                '    <style name="MenuHitam" parent="Widget.Material3.PopupMenu">\n'
+                '        <item name="android:popupBackground">@drawable/popup_hitam</item>\n'
+                '    </style>\n'
+                '    <style name="MenuHitam.Titik" parent="Widget.Material3.PopupMenu.Overflow">\n'
+                '        <item name="android:popupBackground">@drawable/popup_hitam</item>\n'
+                '    </style>\n'
+                '</resources>\n')
+
+          # Layar pengaturan: gambar latar dengan lapisan hitam
+          tulis(res + "drawable/latar_gelap.xml",
+                '<layer-list xmlns:android="http://schemas.android.com/apk/res/android">\n'
+                '    <item><bitmap android:src="@drawable/latar_menu" android:gravity="fill" /></item>\n'
+                '    <item><color android:color="@color/latar_header" /></item>\n'
+                '</layer-list>\n')
+          p = res + "layout/activity_settings.xml"
+          s = baca(p)
+          a = 'android:background="?attr/colorSurface"'
+          assert a in s
+          s = s.replace(a, 'android:background="@drawable/latar_gelap"', 1)
+          s = s.replace(a, 'android:background="@android:color/transparent"')
+          tulis(p, s)
+          ganti(res + "layout/fragment_settings.xml", a, 'android:background="@drawable/latar_gelap"')
+          EOF
+
       - name: Salin folder Sys
         run: |
           mkdir -p Source/Android/app/src/main/assets
