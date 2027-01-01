@@ -395,6 +395,27 @@ jobs:
           tulis(p, s[:i] + bagian.replace('android:configChanges="orientation|screenSize"', '') + s[j:])
           EOF
 
+      - name: Bar pencarian tembus pandang
+        run: |
+          python3 - <<'EOF'
+          p = "Source/Android/app/src/main/java/org/dolphinemu/dolphinemu/features/settings/ui/SettingsActivity.kt"
+          s = open(p, encoding="utf-8").read()
+          a = "        setInsets()\n"
+          assert s.count(a) == 1
+          baru = a + """        binding!!.appbarSettings.background = null
+                  binding!!.appbarSettings.statusBarForeground = null
+                  binding!!.appbarSettings.stateListAnimator = null
+                  binding!!.appbarSettings.elevation = 0f
+                  toolbarLayout!!.background = null
+                  toolbarLayout!!.contentScrim = null
+                  toolbarLayout!!.statusBarScrim = null
+                  binding!!.toolbarSettings.background = null
+                  binding!!.settingsSearchContainer.background = null
+                  binding!!.settingsSearchPreview.setCardBackgroundColor(0)
+          """
+          open(p, "w", encoding="utf-8").write(s.replace(a, baru))
+          EOF
+
       - name: Salin folder Sys
         run: |
           mkdir -p Source/Android/app/src/main/assets
