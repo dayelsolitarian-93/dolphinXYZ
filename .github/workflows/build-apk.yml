@@ -73,6 +73,82 @@ jobs:
           ganti(f, '<integer-array name="internalResolutionValues">\n        <item>1</item>\n', '<integer-array name="internalResolutionValues">\n        <item>1</item>\n        <item>-1</item>\n')
           EOF
 
+      - name: Tampilan baru
+        run: |
+          python3 - <<'EOF'
+          import re
+          def baca(p): return open(p, encoding="utf-8").read()
+          def tulis(p, s): open(p, "w", encoding="utf-8").write(s)
+          app = "Source/Android/app/"
+          res = app + "src/main/res/"
+
+          # Nama aplikasi
+          p = app + "build.gradle.kts"
+          s = baca(p); assert '"Dolphin Debug"' in s
+          tulis(p, s.replace('"Dolphin Debug"', '"DolphinXYZ"'))
+
+          # Warna: gelap bersih dengan aksen toska
+          def warna(p, daftar):
+              s = baca(p)
+              for nama, nilai in daftar.items():
+                  s, n = re.subn(r'(<color name="dolphin_%s">)[^<]*' % nama, r'\g<1>' + nilai, s)
+                  assert n == 1, (p, nama)
+              tulis(p, s)
+
+          gelap = dict(primary="#2EE6C5", onPrimary="#00382F", primaryContainer="#0F4F45", onPrimaryContainer="#A6FFEC",
+                       secondaryContainer="#1C2A33", background="#0B0F14", surface="#0B0F14", surfaceVariant="#18212B",
+                       onSurface="#EEF4F8", onBackground="#EEF4F8")
+          terang = dict(primary="#00796B", primaryContainer="#A6FFEC", onPrimaryContainer="#00201A",
+                        background="#F6F9FA", surface="#F6F9FA", surfaceVariant="#E3ECEF")
+          warna(res + "values-night/dolphin_colors.xml", gelap)
+          warna(res + "values/dolphin_colors.xml", terang)
+
+          # Kartu game: sudut bulat, judul menempel di atas sampul
+          p = res + "layout/card_game.xml"
+          s = baca(p)
+          def ganti(a, b, n=1):
+              global s
+              assert s.count(a) == n, (a, s.count(a))
+              s = s.replace(a, b)
+          ganti('app:cardCornerRadius="4dp"', 'app:cardCornerRadius="16dp"\n        app:cardElevation="0dp"')
+          scrim = '''<View
+                  android:layout_width="115dp"
+                  android:layout_height="72dp"
+                  android:background="@drawable/card_scrim"
+                  android:elevation="2dp"
+                  android:outlineProvider="none"
+                  app:layout_constraintBottom_toBottomOf="@+id/card_game_art"
+                  app:layout_constraintStart_toStartOf="@+id/card_game_art" />
+
+              <TextView
+                  android:id="@+id/text_game_title"'''
+          s, n = re.subn(r'<TextView\s+android:id="@\+id/text_game_title"', lambda m: scrim, s)
+          assert n == 1
+          ganti('android:paddingTop="8dp"\n        android:textAlignment="viewStart"\n        app:layout_constraintEnd_toEndOf="@+id/card_game_art"\n        app:layout_constraintStart_toStartOf="@+id/card_game_art"\n        app:layout_constraintTop_toBottomOf="@+id/card_game_art"',
+                'android:elevation="3dp"\n        android:paddingStart="8dp"\n        android:paddingEnd="8dp"\n        android:textColor="#FFFFFF"\n        android:textSize="13sp"\n        android:textStyle="bold"\n        android:textAlignment="viewStart"\n        app:layout_constraintBottom_toTopOf="@+id/text_game_caption"\n        app:layout_constraintEnd_toEndOf="@+id/card_game_art"\n        app:layout_constraintStart_toStartOf="@+id/card_game_art"')
+          ganti('android:paddingTop="8dp"\n        android:textAlignment="viewStart"\n        app:layout_constraintEnd_toEndOf="@+id/card_game_art"\n        app:layout_constraintStart_toStartOf="@+id/card_game_art"\n        app:layout_constraintTop_toBottomOf="@+id/text_game_title"',
+                'android:elevation="3dp"\n        android:paddingStart="8dp"\n        android:paddingEnd="8dp"\n        android:paddingBottom="6dp"\n        android:textColor="#2EE6C5"\n        android:textAlignment="viewStart"\n        app:layout_constraintBottom_toBottomOf="@+id/card_game_art"\n        app:layout_constraintEnd_toEndOf="@+id/card_game_art"\n        app:layout_constraintStart_toStartOf="@+id/card_game_art"')
+          tulis(p, s)
+
+          tulis(res + "drawable/card_scrim.xml", '''<shape xmlns:android="http://schemas.android.com/apk/res/android">
+              <gradient android:angle="90" android:startColor="#F0000000" android:endColor="#00000000" />
+              <corners android:bottomLeftRadius="16dp" android:bottomRightRadius="16dp" />
+          </shape>
+          ''')
+
+          # Ikon baru: cincin toska dengan tombol play
+          tulis(res + "drawable/ic_dolphin_launcher.xml", '''<vector xmlns:android="http://schemas.android.com/apk/res/android"
+              android:width="108dp" android:height="108dp"
+              android:viewportWidth="108" android:viewportHeight="108">
+              <path android:strokeColor="#2EE6C5" android:strokeWidth="6" android:pathData="M54,28a26,26 0,1 1,-0.1 0z" />
+              <path android:fillColor="#2EE6C5" android:pathData="M46,41L69,54L46,67z" />
+          </vector>
+          ''')
+          p = res + "values/ic_launcher_background.xml"
+          s = baca(p); assert "#FFFFFF" in s
+          tulis(p, s.replace("#FFFFFF", "#0B0F14"))
+          EOF
+
       - name: Salin folder Sys
         run: |
           mkdir -p Source/Android/app/src/main/assets
