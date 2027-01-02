@@ -431,6 +431,31 @@ jobs:
           open(p, "w", encoding="utf-8").write(s.replace("@drawable/latar_menu", "@drawable/bg_settings"))
           EOF
 
+      - name: Menu tidak transparan
+        run: |
+          python3 - <<'EOF'
+          import glob
+          main = "Source/Android/app/src/main/"
+          res = main + "res/"
+
+          def ganti(p, a, b):
+              s = open(p, encoding="utf-8").read()
+              assert a in s, (p, a)
+              open(p, "w", encoding="utf-8").write(s.replace(a, b))
+
+          # Warna solid: putih di mode terang, gelap di mode gelap
+          for folder, warna in (("values", "#FFF6F9FA"), ("values-night", "#FF0B0F14")):
+              open(res + folder + "/latar_solid.xml", "w").write(
+                  '<resources>\n    <color name="latar_solid">%s</color>\n</resources>\n' % warna)
+
+          # Menu titik tiga
+          ganti(res + "drawable/popup_hitam.xml", "@color/latar_header", "@color/latar_solid")
+          # Menu di dalam game
+          ganti(res + "layout/fragment_ingame_menu.xml", "@color/latar_header", "@color/latar_solid")
+          ganti(main + "java/org/dolphinemu/dolphinemu/fragments/MenuFragment.kt",
+                "R.color.latar_header", "R.color.latar_solid")
+          EOF
+
       - name: Salin folder Sys
         run: |
           mkdir -p Source/Android/app/src/main/assets
