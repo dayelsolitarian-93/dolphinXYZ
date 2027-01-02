@@ -402,7 +402,7 @@ jobs:
           s = open(p, encoding="utf-8").read()
           a = "        setInsets()\n"
           assert s.count(a) == 1
-          baru = a + """        binding!!.appbarSettings.background = null
+          baru = a + """        binding!!.appbarSettings.setBackgroundColor(getColor(org.dolphinemu.dolphinemu.R.color.latar_header))
                   binding!!.appbarSettings.statusBarForeground = null
                   binding!!.appbarSettings.stateListAnimator = null
                   binding!!.appbarSettings.elevation = 0f
