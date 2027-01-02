@@ -370,8 +370,8 @@ jobs:
               assert a in s, (p, a)
               tulis(p, s.replace(a, b, 1))
 
-          # Lapisan layar Settings: 25% (terang putih, gelap hitam)
-          for folder, warna in (("values", "#40FFFFFF"), ("values-night", "#40000000")):
+          # Lapisan layar Settings: tanpa lapisan, gambar asli
+          for folder, warna in (("values", "#00000000"), ("values-night", "#00000000")):
               tulis(res + folder + "/setting_colors.xml",
                     '<resources>\n    <color name="latar_setting">%s</color>\n</resources>\n' % warna)
           ganti(res + "drawable/latar_gelap.xml", "@color/latar_header", "@color/latar_setting")
@@ -494,7 +494,7 @@ jobs:
                       private fun layarPenuh(a: android.app.Activity) {
                           val c = androidx.core.view.WindowCompat.getInsetsController(a.window, a.window.decorView)
                           c.systemBarsBehavior = androidx.core.view.WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
-                          c.hide(androidx.core.view.WindowInsetsCompat.Type.systemBars())
+                          c.hide(androidx.core.view.WindowInsetsCompat.Type.statusBars())
                       }
 
                       override fun onActivityResumed(a: android.app.Activity) {
@@ -515,6 +515,10 @@ jobs:
                   })
           """)
           EOF
+
+      - name: Hilangkan garis pemisah
+        run: |
+          printf '<resources>\n    <dimen name="material_divider_thickness">0dp</dimen>\n</resources>\n' > Source/Android/app/src/main/res/values/garis.xml
 
       - name: Salin folder Sys
         run: |
