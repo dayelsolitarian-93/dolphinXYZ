@@ -562,6 +562,80 @@ jobs:
           assert jumlah > 0, "garis pemisah tidak ditemukan"
           EOF
 
+      - name: Warna tema dan bar navigasi
+        run: |
+          python3 - <<'EOF'
+          import glob, re
+          main = "Source/Android/app/src/main/"
+          res = main + "res/"
+          ui = main + "java/org/dolphinemu/dolphinemu/"
+
+          def ganti(p, a, b):
+              s = open(p, encoding="utf-8").read()
+              assert s.count(a) == 1, (p, a, s.count(a))
+              open(p, "w", encoding="utf-8").write(s.replace(a, b))
+
+          nama = ["primary", "onPrimary", "primaryContainer", "onPrimaryContainer",
+                  "secondary", "onSecondary", "secondaryContainer", "onSecondaryContainer"]
+          warna = {
+              "biru": ("0061A4 FFFFFF D1E4FF 001D36 535F70 FFFFFF D7E3F7 101C2B",
+                       "9ECAFF 003258 00497D D1E4FF BBC7DB 253140 3B4858 D7E3F7"),
+              "ungu": ("6F43C0 FFFFFF EBDDFF 250059 635B70 FFFFFF E9DEF8 1F182B",
+                       "D3BBFF 3F008D 5727A6 EBDDFF CDC2DB 342D40 4B4358 E9DEF8"),
+              "oranye": ("9A4600 FFFFFF FFDBC8 321300 755846 FFFFFF FFDBC8 2B1708",
+                         "FFB68B 532200 763300 FFDBC8 E5BFA8 422B1B 5B4130 FFDBC8"),
+          }
+
+          # Default = biru: ganti warna bawaan dolphin_*
+          jumlah = 0
+          for folder, mode in (("values", 0), ("values-night", 1)):
+              isi = dict(zip(nama, warna["biru"][mode].split()))
+              for p in glob.glob(res + folder + "*/*.xml"):
+                  if ("night" in p) != (mode == 1):
+                      continue
+                  s = open(p, encoding="utf-8").read()
+                  for n, w in isi.items():
+                      s, c = re.subn(r'(<color name="dolphin_%s">)[^<]*(</color>)' % n,
+                                     r'\g<1>#%s\g<2>' % w, s)
+                      jumlah += c
+                  open(p, "w", encoding="utf-8").write(s)
+          assert jumlah >= 8, jumlah
+
+          # Warna tambahan untuk Material You dan Material Default
+          for folder, mode in (("values", 0), ("values-night", 1)):
+              x = "<resources>\n"
+              for t in ("ungu", "oranye"):
+                  for n, w in zip(nama, warna[t][mode].split()):
+                      x += '    <color name="%s_%s">#%s</color>\n' % (t, n, w)
+              open(res + folder + "/warna_tema.xml", "w").write(x + "</resources>\n")
+
+          x = "<resources>\n"
+          for t, gaya in (("ungu", "Warna.Ungu"), ("oranye", "Warna.Oranye")):
+              x += '    <style name="%s" parent="">\n' % gaya
+              for n in nama:
+                  attr = "color" + n[0].upper() + n[1:]
+                  x += '        <item name="%s">@color/%s_%s</item>\n' % (attr, t, n)
+              x += "    </style>\n"
+          open(res + "values/gaya_warna.xml", "w").write(x + "</resources>\n")
+
+          a = "        if (preferences.getBoolean(USE_BLACK_BACKGROUNDS, false)) {"
+          ganti(ui + "utils/ThemeHelper.kt", a,
+                "        when (preferences.getInt(CURRENT_THEME, DEFAULT)) {\n"
+                "            MONET -> activity.theme.applyStyle(R.style.Warna_Ungu, true)\n"
+                "            MATERIAL_DEFAULT -> activity.theme.applyStyle(R.style.Warna_Oranye, true)\n"
+                "        }\n" + a)
+
+          # Bar navigasi transparan penuh
+          a = "c.hide(androidx.core.view.WindowInsetsCompat.Type.statusBars())"
+          ganti(ui + "DolphinApplication.kt", a, a + """
+                          a.window.navigationBarColor = android.graphics.Color.TRANSPARENT
+                          if (android.os.Build.VERSION.SDK_INT >= 29) {
+                              a.window.isNavigationBarContrastEnforced = false
+                          }
+                          val id = a.resources.getIdentifier("workaround_view", "id", a.packageName)
+                          if (id != 0) a.findViewById<android.view.View>(id)?.setBackgroundColor(0)""")
+          EOF
+
       - name: Salin folder Sys
         run: |
           mkdir -p Source/Android/app/src/main/assets
