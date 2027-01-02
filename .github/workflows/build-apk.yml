@@ -411,7 +411,7 @@ jobs:
                   toolbarLayout!!.statusBarScrim = null
                   binding!!.toolbarSettings.background = null
                   binding!!.settingsSearchContainer.background = null
-                  binding!!.settingsSearchPreview.setCardBackgroundColor(0)
+                  binding!!.settingsSearchPreview.setCardBackgroundColor(getColor(org.dolphinemu.dolphinemu.R.color.latar_cari))
           """
           open(p, "w", encoding="utf-8").write(s.replace(a, baru))
           EOF
@@ -516,9 +516,51 @@ jobs:
           """)
           EOF
 
-      - name: Hilangkan garis pemisah
+      - name: Hilangkan garis dan atur bar pencarian
         run: |
-          printf '<resources>\n    <dimen name="material_divider_thickness">0dp</dimen>\n</resources>\n' > Source/Android/app/src/main/res/values/garis.xml
+          python3 - <<'EOF'
+          import glob, re
+          main = "Source/Android/app/src/main/"
+          res = main + "res/"
+
+          # Bar Search settings: isi 30% (4D). Terang putih, gelap hitam.
+          for folder, warna in (("values", "#4DFFFFFF"), ("values-night", "#4D000000")):
+              open(res + folder + "/cari_colors.xml", "w").write(
+                  '<resources>\n    <color name="latar_cari">%s</color>\n</resources>\n' % warna)
+
+          jumlah = 0
+          # Garis yang berupa view di dalam layout Settings
+          for p in glob.glob(res + "layout*/*.xml"):
+              nama = p.split("/")[-1]
+              if not (nama.startswith("list_item") or "settings" in nama):
+                  continue
+              s = open(p, encoding="utf-8").read()
+              def sembunyi(m):
+                  global jumlah
+                  tag = m.group(0)
+                  if "MaterialDivider" not in tag and "divider" not in tag.lower():
+                      return tag
+                  jumlah += 1
+                  print("garis disembunyikan:", p)
+                  tag = re.sub(r'\s+android:alpha="[^"]*"', "", tag)
+                  return re.sub(r'^(<[\w.]+)', r'\1 android:alpha="0"', tag)
+              s = re.sub(r'<(?:View|com\.google\.android\.material\.divider\.MaterialDivider)\b[^>]*>', sembunyi, s)
+              open(p, "w", encoding="utf-8").write(s)
+
+          # Garis yang digambar oleh kode daftar Settings
+          for p in glob.glob(main + "java/org/dolphinemu/dolphinemu/features/settings/ui/*.kt"):
+              baris = open(p, encoding="utf-8").read().split("\n")
+              baru = []
+              for b in baris:
+                  if "addItemDecoration(" in b and b.count("(") == b.count(")") and b.count("{") == b.count("}"):
+                      jumlah += 1
+                      print("garis dihapus:", p, b.strip())
+                  else:
+                      baru.append(b)
+              open(p, "w", encoding="utf-8").write("\n".join(baru))
+
+          assert jumlah > 0, "garis pemisah tidak ditemukan"
+          EOF
 
       - name: Salin folder Sys
         run: |
