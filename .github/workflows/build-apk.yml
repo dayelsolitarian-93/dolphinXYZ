@@ -370,8 +370,8 @@ jobs:
               assert a in s, (p, a)
               tulis(p, s.replace(a, b, 1))
 
-          # Lapisan layar Settings: 30% (terang putih, gelap hitam)
-          for folder, warna in (("values", "#4DFFFFFF"), ("values-night", "#4D000000")):
+          # Lapisan layar Settings: 70% (terang putih, gelap hitam)
+          for folder, warna in (("values", "#B3FFFFFF"), ("values-night", "#B3000000")):
               tulis(res + folder + "/setting_colors.xml",
                     '<resources>\n    <color name="latar_setting">%s</color>\n</resources>\n' % warna)
           ganti(res + "drawable/latar_gelap.xml", "@color/latar_header", "@color/latar_setting")
