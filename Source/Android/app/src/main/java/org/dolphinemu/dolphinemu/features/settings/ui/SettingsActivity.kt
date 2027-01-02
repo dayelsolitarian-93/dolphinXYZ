@@ -69,6 +69,9 @@ class SettingsActivity : AppCompatActivity(), SettingsActivityView, ThemeProvide
 
         super.onCreate(savedInstanceState)
 
+        // Background khusus halaman Settings
+        window.setBackgroundDrawableResource(R.drawable.bg_settings)
+
         // If we came here from the game list, we don't want to rescan when returning to the game list.
         // But if we came here after UserDataActivity restarted the app, we do want to rescan.
         if (savedInstanceState == null) {
