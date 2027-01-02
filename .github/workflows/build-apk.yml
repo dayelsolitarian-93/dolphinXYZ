@@ -29,7 +29,7 @@ jobs:
           cp .github/debug.keystore "$HOME/.android/debug.keystore"
 
       - name: Simpan gambar latar
-        run: cp latar.jpg latar_malam.jpg latar_lanskap.jpg latar_lanskap_malam.jpg icon.png Source/Android/app/src/main/res/drawable-xhdpi/bg_settings.jpg Source/Android/app/src/main/res/drawable-xhdpi/bg_settings_lanskap.jpg /tmp/
+        run: cp latar.jpg latar_malam.jpg latar_lanskap.jpg latar_lanskap_malam.jpg icon.png /tmp/
 
       - name: Pindah ke versi 2609-334
         run: |
@@ -414,21 +414,6 @@ jobs:
                   binding!!.settingsSearchPreview.setCardBackgroundColor(getColor(org.dolphinemu.dolphinemu.R.color.latar_cari))
           """
           open(p, "w", encoding="utf-8").write(s.replace(a, baru))
-          EOF
-
-      - name: Latar khusus Settings
-        run: |
-          python3 - <<'EOF'
-          import os, shutil
-          res = "Source/Android/app/src/main/res/"
-          os.makedirs(res + "drawable-nodpi", exist_ok=True)
-          shutil.copy("/tmp/bg_settings.jpg", res + "drawable-nodpi/bg_settings.jpg")
-          os.makedirs(res + "drawable-land-nodpi", exist_ok=True)
-          shutil.copy("/tmp/bg_settings_lanskap.jpg", res + "drawable-land-nodpi/bg_settings.jpg")
-          p = res + "drawable/latar_gelap.xml"
-          s = open(p, encoding="utf-8").read()
-          assert "@drawable/latar_menu" in s
-          open(p, "w", encoding="utf-8").write(s.replace("@drawable/latar_menu", "@drawable/bg_settings"))
           EOF
 
       - name: Menu tidak transparan
