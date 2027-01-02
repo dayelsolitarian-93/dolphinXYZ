@@ -456,6 +456,66 @@ jobs:
                 "R.color.latar_header", "R.color.latar_solid")
           EOF
 
+      - name: Efek tekan dan layar penuh
+        run: |
+          python3 - <<'EOF'
+          res = "Source/Android/app/src/main/res/"
+
+          def ganti(p, a, b):
+              s = open(p, encoding="utf-8").read()
+              assert s.count(a) == 1, (p, a, s.count(a))
+              open(p, "w", encoding="utf-8").write(s.replace(a, b))
+
+          # Hapus kotak bayangan, pindahkan efek tekan ke sampul game
+          p = res + "layout/card_game.xml"
+          ganti(p, 'android:background="?attr/selectableItemBackground"',
+                'android:background="@android:color/transparent"')
+          ganti(p, 'android:id="@+id/card_game_art"',
+                'android:id="@+id/card_game_art"\n'
+                '        android:duplicateParentState="true"\n'
+                '        android:foreground="@drawable/tekan_terang"')
+
+          kotak = ('<shape><solid android:color="#40FFFFFF" />'
+                   '<corners android:radius="16dp" /></shape>')
+          open(res + "drawable/tekan_terang.xml", "w").write(
+              '<selector xmlns:android="http://schemas.android.com/apk/res/android">\n'
+              '    <item android:state_pressed="true">' + kotak + '</item>\n'
+              '    <item android:state_focused="true">' + kotak + '</item>\n'
+              '    <item><color android:color="@android:color/transparent" /></item>\n'
+              '</selector>\n')
+
+          # Layar penuh di semua halaman
+          ganti("Source/Android/app/src/main/java/org/dolphinemu/dolphinemu/DolphinApplication.kt",
+                "super.onCreate()\n",
+                """super.onCreate()
+                  registerActivityLifecycleCallbacks(object : android.app.Application.ActivityLifecycleCallbacks {
+                      private val terpasang = java.util.WeakHashMap<android.app.Activity, Boolean>()
+
+                      private fun layarPenuh(a: android.app.Activity) {
+                          val c = androidx.core.view.WindowCompat.getInsetsController(a.window, a.window.decorView)
+                          c.systemBarsBehavior = androidx.core.view.WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+                          c.hide(androidx.core.view.WindowInsetsCompat.Type.systemBars())
+                      }
+
+                      override fun onActivityResumed(a: android.app.Activity) {
+                          layarPenuh(a)
+                          if (terpasang.put(a, true) == null) {
+                              a.window.decorView.viewTreeObserver.addOnWindowFocusChangeListener { fokus ->
+                                  if (fokus) layarPenuh(a)
+                              }
+                          }
+                      }
+
+                      override fun onActivityCreated(a: android.app.Activity, b: android.os.Bundle?) {}
+                      override fun onActivityStarted(a: android.app.Activity) {}
+                      override fun onActivityPaused(a: android.app.Activity) {}
+                      override fun onActivityStopped(a: android.app.Activity) {}
+                      override fun onActivitySaveInstanceState(a: android.app.Activity, b: android.os.Bundle) {}
+                      override fun onActivityDestroyed(a: android.app.Activity) {}
+                  })
+          """)
+          EOF
+
       - name: Salin folder Sys
         run: |
           mkdir -p Source/Android/app/src/main/assets
